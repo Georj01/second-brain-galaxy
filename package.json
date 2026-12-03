@@ -1,0 +1,17 @@
+{
+  "name": "second-brain-local",
+  "version": "1.0.0",
+  "description": "Aplicación web autónoma y 100 % local de Segundo Cerebro con grafo interactivo 2D (Barnes-Hut), editor Markdown y persistencia en disco.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server/local-server.mjs",
+    "dev": "node server/local-server.mjs",
+    "test": "node --test tests/app.test.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

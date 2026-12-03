@@ -1,0 +1,15 @@
+# Datos personales del Segundo Cerebro local (se generan automáticamente al iniciar)
+data/
+
+# Logs, dependencias y temporales
+*.log
+logs/
+tmp/
+temp/
+node_modules/
+coverage/
+
+# Metadatos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
