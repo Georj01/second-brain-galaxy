@@ -1,14 +1,19 @@
-# Dependencies
-node_modules/
-venv/
-.venv/
-__pycache__/
-*.pyc
-
-# Configuration / Secrets
+# Variables de entorno y secretos locales
 .env
-.env.local
+.env.*
+!.env.example
 
-# OS Metadata
+# Logs y temporales
+*.log
+logs/
+tmp/
+temp/
+
+# Dependencias y artefactos locales
+node_modules/
+coverage/
+
+# Metadatos del sistema operativo y editores
 .DS_Store
 Thumbs.db
+desktop.ini
