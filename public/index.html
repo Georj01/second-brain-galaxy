@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Segundo Cerebro Local — Grafo de Conocimiento</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="viewport" id="viewport">
+      <canvas
+        id="graph-canvas"
+        class="graph-canvas"
+        aria-label="Grafo interactivo de nodos de tu Segundo Cerebro"
+      ></canvas>
+
+      <!-- Barra superior minimalista y plegable -->
+      <header id="topbar" class="topbar" aria-label="Controles del grafo">
+        <div class="topbar-group">
+          <button
+            id="btn-new-node"
+            type="button"
+            class="primary-btn btn-sm"
+            title="Crear nuevo nodo (N)"
+          >
+            + Nuevo nodo
+          </button>
+        </div>
+
+        <div class="topbar-group topbar-search">
+          <svg class="icon icon-muted" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"
+              fill="currentColor"
+            />
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Buscar título, nota o etiqueta… (/)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Buscar nodos por título, contenido, tipo, madurez o etiqueta"
+          />
+          <button
+            id="search-clear"
+            type="button"
+            class="icon-btn icon-btn-xs hidden"
+            title="Limpiar búsqueda"
+            aria-label="Limpiar búsqueda"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="topbar-group topbar-filters">
+          <select id="filter-type" class="control-select" aria-label="Filtrar por tipo">
+            <option value="">Tipo: Todos</option>
+          </select>
+
+          <select id="filter-maturity" class="control-select" aria-label="Filtrar por madurez">
+            <option value="">Madurez: Todas</option>
+          </select>
+
+          <select id="filter-tag" class="control-select" aria-label="Filtrar por etiqueta">
+            <option value="">Etiqueta: Todas</option>
+          </select>
+
+          <button
+            id="toggle-orphans"
+            type="button"
+            class="control-chip"
+            aria-pressed="false"
+            title="Ocultar nodos sin conexiones visibles"
+          >
+            Ocultar huérfanos
+          </button>
+        </div>
+
+        <div class="topbar-group topbar-actions">
+          <button
+            id="open-mode-btn"
+            type="button"
+            class="control-chip"
+            title="Alternar si abrir una nota requiere clic o doble clic"
+          >
+            Abrir: Doble clic
+          </button>
+
+          <div class="menu-anchor">
+            <button
+              id="btn-data-menu"
+              type="button"
+              class="control-chip"
+              aria-expanded="false"
+              aria-haspopup="menu"
+              title="Exportar, importar o restaurar datos"
+            >
+              Datos ▾
+            </button>
+            <div id="data-menu" class="dropdown-menu hidden" role="menu">
+              <button id="menu-export" type="button" class="dropdown-item" role="menuitem">
+                Exportar copia (.json)
+              </button>
+              <button id="menu-import" type="button" class="dropdown-item" role="menuitem">
+                Importar copia (.json)
+              </button>
+              <div class="dropdown-sep"></div>
+              <button id="menu-reset" type="button" class="dropdown-item is-danger" role="menuitem">
+                Restaurar 5 nodos de ejemplo
+              </button>
+            </div>
+            <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+
+          <button
+            id="btn-fit"
+            type="button"
+            class="icon-btn"
+            title="Centrar vista (R)"
+            aria-label="Centrar vista"
+          >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M2 5.5V2h3.5v1.3H3.3v2.2H2zm8.5-3.5H14v3.5h-1.3V3.3h-2.2V2zM3.3 10.5v2.2h2.2V14H2v-3.5h1.3zm9.4 0H14V14h-3.5v-1.3h2.2v-2.2zM8 6.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+
+          <button
+            id="btn-theme"
+            type="button"
+            class="icon-btn"
+            title="Cambiar tema oscuro / claro"
+            aria-label="Cambiar tema oscuro o claro"
+          >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.4v11.2a5.6 5.6 0 0 1 0-11.2z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+
+          <button
+            id="btn-collapse"
+            type="button"
+            class="icon-btn"
+            title="Plegar barra superior"
+            aria-label="Plegar barra superior"
+          >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M3.5 10.5L8 6l4.5 4.5-.95.95L8 7.9 4.45 11.45 3.5 10.5z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Píldora compacta cuando la barra superior está plegada -->
+      <div id="collapsed-pill" class="collapsed-pill hidden" aria-label="Barra plegada">
+        <button id="btn-expand" type="button" class="pill-btn" title="Mostrar controles">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3.5 5.5L8 10l4.5-4.5-.95-.95L8 8.1 4.45 4.55 3.5 5.5z"
+              fill="currentColor"
+            />
+          </svg>
+          <span>Controles</span>
+          <span id="collapsed-count" class="pill-meta">0 · 0</span>
+        </button>
+        <button
+          id="btn-new-node-mini"
+          type="button"
+          class="icon-btn icon-btn-sm"
+          title="Nuevo nodo (N)"
+          aria-label="Crear nuevo nodo"
+        >
+          +
+        </button>
+        <button
+          id="btn-theme-mini"
+          type="button"
+          class="icon-btn icon-btn-sm"
+          title="Cambiar tema"
+          aria-label="Cambiar tema"
+        >
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.4v11.2a5.6 5.6 0 0 1 0-11.2z"
+              fill="currentColor"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Aviso / Toast no bloqueante -->
+      <aside id="status-banner" class="status-banner hidden" role="status" aria-live="polite">
+        <span id="banner-text" class="banner-text"></span>
+        <button
+          id="banner-close"
+          type="button"
+          class="icon-btn icon-btn-xs"
+          aria-label="Cerrar aviso"
+        >
+          ×
+        </button>
+      </aside>
+
+      <!-- Estado vacío (grafo vacío o filtros sin coincidencias) -->
+      <section id="empty-state" class="center-overlay hidden" aria-live="polite">
+        <div class="card empty-card">
+          <div class="empty-glyph" aria-hidden="true">◎</div>
+          <h1 id="empty-title" class="card-title">Tu Segundo Cerebro está vacío</h1>
+          <p id="empty-subtitle" class="card-subtitle">
+            Crea tu primer nodo para empezar a construir tu red de conocimiento local.
+          </p>
+          <div class="card-actions">
+            <button id="empty-action-btn" type="button" class="primary-btn">
+              + Crear primer nodo
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HUD inferior izquierdo -->
+      <div id="hud-stats" class="hud-stats" aria-label="Resumen del grafo">
+        <span id="storage-badge" class="storage-badge" title="Dónde se guardan tus notas">Local</span>
+        <span id="stats-text" class="stats-text">0 nodos · 0 enlaces</span>
+        <span id="legend-dots" class="legend-dots" aria-hidden="true"></span>
+      </div>
+
+      <!-- Tarjeta flotante de vista rápida (hover o selección cuando el editor está cerrado) -->
+      <aside id="node-card" class="node-card hidden" aria-live="polite">
+        <div class="node-card-header">
+          <span id="node-card-dot" class="node-dot"></span>
+          <h2 id="node-card-title" class="node-card-title"></h2>
+          <button
+            id="node-card-close"
+            type="button"
+            class="icon-btn icon-btn-xs hidden"
+            title="Quitar selección (Esc)"
+            aria-label="Quitar selección"
+          >
+            ×
+          </button>
+        </div>
+        <div id="node-card-meta" class="node-card-meta"></div>
+        <div id="node-card-tags" class="node-card-tags"></div>
+        <p id="node-card-excerpt" class="node-card-excerpt"></p>
+        <div class="node-card-footer">
+          <span id="node-card-hint" class="node-card-hint"></span>
+          <button id="node-card-open" type="button" class="link-btn">Editar nota →</button>
+        </div>
+      </aside>
+
+      <!-- Panel lateral de edición y conexiones del nodo -->
+      <aside
+        id="note-drawer"
+        class="note-drawer hidden"
+        aria-label="Editor de nodo"
+        aria-hidden="true"
+      >
+        <div class="drawer-header">
+          <div class="drawer-header-left">
+            <span id="drawer-dot" class="node-dot"></span>
+            <span id="save-status" class="save-status">Guardado</span>
+          </div>
+          <div class="drawer-header-actions">
+            <button
+              id="drawer-focus-btn"
+              type="button"
+              class="icon-btn"
+              title="Centrar este nodo en el grafo"
+              aria-label="Centrar nodo en el grafo"
+            >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 1.4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2zM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+            <button
+              id="drawer-delete-btn"
+              type="button"
+              class="control-chip btn-danger-chip"
+              title="Eliminar nodo"
+            >
+              Eliminar
+            </button>
+            <button
+              id="drawer-close-btn"
+              type="button"
+              class="icon-btn"
+              title="Cerrar panel (Esc)"
+              aria-label="Cerrar panel"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div class="drawer-body">
+          <input
+            id="editor-title"
+            type="text"
+            class="editor-title-input"
+            placeholder="Sin título"
+            maxlength="240"
+            aria-label="Título del nodo"
+          />
+
+          <div class="editor-props">
+            <label class="prop-field">
+              <span class="prop-label">Tipo</span>
+              <select id="editor-type" class="control-select prop-select">
+                <option value="">Sin tipo</option>
+                <option value="Concepto">Concepto</option>
+                <option value="Fuente">Fuente</option>
+                <option value="Hipótesis">Hipótesis</option>
+                <option value="Síntesis">Síntesis</option>
+              </select>
+            </label>
+
+            <label class="prop-field">
+              <span class="prop-label">Madurez</span>
+              <select id="editor-maturity" class="control-select prop-select">
+                <option value="">Sin definir</option>
+                <option value="Borrador">Borrador</option>
+                <option value="Contrastado">Contrastado</option>
+                <option value="Consolidado">Consolidado</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="editor-section">
+            <div class="section-header">
+              <span class="section-title">Etiquetas</span>
+            </div>
+            <div id="editor-tags-list" class="tags-editor-list"></div>
+            <div class="inline-add-row">
+              <input
+                id="editor-tag-input"
+                type="text"
+                list="all-tags-datalist"
+                class="inline-input"
+                placeholder="Añadir etiqueta y pulsar Enter…"
+                autocomplete="off"
+              />
+              <datalist id="all-tags-datalist"></datalist>
+              <button id="editor-tag-add" type="button" class="control-chip">Añadir</button>
+            </div>
+          </div>
+
+          <div class="editor-section editor-note-section">
+            <div class="section-header">
+              <span class="section-title">Nota (Markdown y [[enlaces]])</span>
+              <div class="segmented" role="tablist">
+                <button
+                  id="tab-write"
+                  type="button"
+                  class="seg-btn is-active"
+                  role="tab"
+                  aria-selected="true"
+                >
+                  Editar
+                </button>
+                <button
+                  id="tab-preview"
+                  type="button"
+                  class="seg-btn"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  Vista previa
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="editor-content"
+              class="editor-textarea"
+              placeholder="Escribe aquí tus ideas en Markdown…&#10;&#10;Usa [[Nombre de otro nodo]] para crear referencias cruzadas."
+              spellcheck="true"
+            ></textarea>
+
+            <div id="editor-preview" class="editor-preview hidden"></div>
+
+            <div id="wikilink-sync-bar" class="wikilink-bar hidden">
+              <span id="wikilink-sync-text" class="wikilink-text"></span>
+              <button id="wikilink-sync-btn" type="button" class="link-btn">
+                Sincronizar conexiones
+              </button>
+            </div>
+          </div>
+
+          <div class="editor-section">
+            <div class="section-header">
+              <span class="section-title">
+                Conexiones <span id="connections-count" class="count-badge">0</span>
+              </span>
+              <span class="section-tip">Shift + clic en otro nodo también conecta</span>
+            </div>
+
+            <div id="editor-connections-list" class="connections-list"></div>
+
+            <div class="inline-add-row">
+              <input
+                id="connection-search-input"
+                type="text"
+                list="connectable-nodes-datalist"
+                class="inline-input"
+                placeholder="Conectar con existente o crear nodo nuevo…"
+                autocomplete="off"
+              />
+              <datalist id="connectable-nodes-datalist"></datalist>
+              <button id="connection-add-btn" type="button" class="control-chip">Conectar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <span id="editor-timestamps" class="timestamps"></span>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
